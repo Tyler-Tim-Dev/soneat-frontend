@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SO-NEAT Beauty Spar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e056a0; --primary-light: #f8a5c2;
+            --primary-gradient: linear-gradient(135deg, #f8a5c2 0%, #e056a0 100%);
+            --bg: #faf0f5; --white: #ffffff; --text: #2d2d2d; --text-light: #888;
+            --success: #2ecc71; --success-bg: #e8f8f0; --danger: #ff6b6b; --danger-bg: #ffeaea;
+            --radius: 20px; --shadow: 0 8px 30px rgba(224, 86, 160, 0.15);
+        }
+        body.admin-mode {
+            --primary: #1c6746; --primary-light: #a3d9c3;
+            --primary-gradient: linear-gradient(135deg, #2e8b57 0%, #1c6746 100%);
+            --bg: #f0f7f3; --shadow: 0 8px 30px rgba(28, 103, 70, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .app-container { width: 100%; height: 100vh; height: 100dvh; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; transition: background 0.3s ease; }
+        header { background: url('https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat; padding: 30px 20px 35px; color: #E5C07B; border-radius: 0 0 30px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); position: relative; z-index: 10; flex-shrink: 0; background-blend-mode: overlay; background-color: rgba(0,0,0,0.6); transition: padding 0.3s ease; }
+        header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); transition: font-size 0.3s ease, gap 0.3s ease; }
+        .role-switch { margin-top: 18px; display: flex; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(229, 192, 123, 0.3); backdrop-filter: blur(10px); padding: 4px; border-radius: 20px; width: fit-content; transition: margin-top 0.3s ease; }
+        .role-btn { background: transparent; border: none; color: #ffffff; padding: 8px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; letter-spacing: 0.5px; }
+        .role-btn.active { background: #E5C07B; color: #1a1a1a; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        header.compact { padding: 10px 20px 15px; }
+        header.compact h1 { font-size: 18px; gap: 6px; }
+        header.compact .role-switch { margin-top: 8px; }
+        main { flex: 1; overflow-y: auto; padding-bottom: 100px; animation: fadeIn 0.4s ease; -webkit-overflow-scrolling: touch; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: var(--white); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+        .card-title { font-size: 16px; font-weight: 800; margin-bottom: 16px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .service-card { background: var(--white); border: 2px solid #f0e6ea; border-radius: 16px; padding: 16px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .service-card.selected { border-color: var(--primary); background: #fff0f6; box-shadow: 0 4px 15px rgba(224,86,160,0.1); }
+        .service-icon { font-size: 28px; margin-bottom: 8px; }
+        .service-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+        .service-price { color: var(--primary); font-weight: 800; font-size: 15px; }
+        .service-duration { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+        .category-hub { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .category-banner { position: relative; height: 180px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s; }
+        .category-banner img { width: 100%; height: 100%; object-fit: cover; }
+        .category-banner-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 60%); display: flex; align-items: flex-end; padding: 20px; }
+        .category-banner-title { color: white; font-size: 22px; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.5); letter-spacing: 1px; }
+        .back-btn { position: fixed; bottom: 90px; right: 20px; z-index: 50; display: inline-flex; align-items: center; gap: 5px; background: var(--white); border: none; padding: 12px 18px; border-radius: 30px; font-weight: 800; font-size: 14px; color: var(--primary); cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .section-header { font-size: 18px; font-weight: 800; color: var(--text); margin: 25px 0 15px 0; padding-bottom: 10px; border-bottom: 2px solid var(--primary-light); display: flex; align-items: center; gap: 8px; }
+        .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .gallery-card { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 3 / 4; box-shadow: 0 4px 12px rgba(0,0,0,0.1); cursor: pointer; background: #eee; }
+        .gallery-card img { width: 100%; height: 100%; object-fit: cover; }
+        .gallery-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 10px 10px; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%); color: white; }
+        .gallery-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; line-height: 1.2; }
+        .price-tag { position: absolute; top: 8px; right: 8px; background: var(--white); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 2; }
+        .date-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+        .date-box { min-width: 60px; padding: 10px 0; border-radius: 14px; background: var(--white); border: 2px solid #f0e6ea; text-align: center; cursor: pointer; font-weight: 700; }
+        .date-box .day { font-size: 10px; color: var(--text-light); margin-bottom: 4px; font-weight: 500; }
+        .date-box .num { font-size: 16px; }
+        .date-box.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .date-box.active .day { color: rgba(255,255,255,0.8); }
+        .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .slot { padding: 12px 0; border-radius: 12px; border: 2px solid #f0e6ea; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .slot.available { background: var(--white); }
+        .slot.selected { background: var(--primary); color: white; border-color: var(--primary); }
+        .slot.booked { background: #f5f5f5; color: #ccc; cursor: not-allowed; text-decoration: line-through; border-color: transparent; }
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 16px; background: var(--primary-gradient); color: white; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 8px 20px rgba(224,86,160,0.3); display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+        .apt-card { border-left: 4px solid var(--success); background: var(--white); padding: 16px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); display: flex; justify-content: space-between; align-items: center; }
+        .apt-card.cancelled { border-left-color: var(--danger); opacity: 0.7; }
+        .apt-info h4 { font-size: 15px; margin-bottom: 4px; }
+        .apt-info p { font-size: 13px; color: var(--text-light); }
+        .apt-status { font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: var(--success-bg); color: #1a7a4a; }
+        .apt-status.cancelled { background: var(--danger-bg); color: #7a1a1a; }
+        nav { position: absolute; bottom: 0; width: 100%; background: var(--white); display: flex; justify-content: space-around; padding: 16px 10px 24px; border-radius: 30px 30px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.05); z-index: 20; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+        .nav-btn { background: none; border: none; font-size: 24px; cursor: pointer; opacity: 0.3; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); }
+        .nav-btn span { font-size: 10px; font-weight: 700; }
+        .nav-btn.active { opacity: 1; transform: translateY(-2px); color: var(--primary); }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .stat-box { background: var(--white); padding: 16px; border-radius: 16px; text-align: center; box-shadow: var(--shadow); }
+        .stat-num { font-size: 24px; font-weight: 800; color: var(--primary); }
+        .stat-label { font-size: 12px; color: var(--text-light); font-weight: 600; margin-top: 4px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 5px; display: block; }
+        .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 10px; font-size: 14px; outline: none; }
+        .hidden { display: none !important; }
+
+        @media (min-width: 768px) {
+            .app-container { max-width: 768px; height: 95vh; border-radius: 30px; border: 8px solid #222; }
+            .category-hub { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+            .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+            .service-grid { grid-template-columns: repeat(3, 1fr); }
+            .slots { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (min-width: 1024px) {
+            body { background: #111; }
+            .app-container { max-width: 1200px; height: 90vh; flex-direction: row; border-radius: 24px; border: 1px solid #333; }
+
+            /* Sidebar wrapper: header + nav stacked, dark background */
+            header {
+                width: 280px;
+                height: 100%;
+                border-radius: 24px 0 0 24px;
+                display: flex;
+                flex-direction: column;
+                padding: 40px 30px 20px;
+                box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+                background-position: center;
+                position: relative;
+                flex-shrink: 0;
+                overflow: hidden;
+            }
+            header h1 { font-size: 26px; margin-bottom: 28px; }
+            .role-switch { flex-direction: column; width: 100%; gap: 10px; padding: 10px; }
+            .role-btn { text-align: left; padding: 15px 20px; font-size: 16px; border-radius: 12px; }
+            .role-btn.active { background: #E5C07B; color: #1a1a1a; }
+
+            /* Nav sits inside the left column, below the header content */
+            nav {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 280px;
+                height: 100%;
+                flex-direction: column;
+                justify-content: flex-start;
+                padding: 300px 20px 30px;   /* starts below header + role switch */
+                border-radius: 24px 0 0 24px;
+                box-shadow: none;
+                background: transparent;
+                pointer-events: none;
+                z-index: 15;
+            }
+            .nav-btn {
+                flex-direction: row;
+                justify-content: flex-start;
+                padding: 12px 18px;
+                font-size: 18px;
+                gap: 12px;
+                width: 100%;
+                border-radius: 12px;
+                margin-bottom: 8px;
+                color: #fff;
+                opacity: 0.55;
+                pointer-events: auto;
+                background: rgba(0, 0, 0, 0.55);
+                flex-shrink: 0;
+            }
+            .nav-btn span { font-size: 15px; font-weight: 600; }
+            .nav-btn.active {
+                background: rgba(229, 192, 123, 0.22);
+                opacity: 1;
+                transform: none;
+                color: #E5C07B;
+            }
+            .nav-btn.active span { color: #E5C07B; }
+
+            main {
+                padding: 40px;
+                padding-bottom: 40px;
+                width: calc(100% - 280px);
+                background: var(--bg);
+                overflow-y: auto;
+            }
+
+            .category-hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; padding: 0; }
+            .category-banner { height: 250px; border-radius: 24px; }
+            .gallery-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+            .service-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+            .slots { grid-template-columns: repeat(5, 1fr); gap: 15px; }
+            .date-scroll { gap: 15px; }
+
+            .booking-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+            .booking-layout .card { margin-bottom: 0; }
+            .booking-layout button { grid-column: 1 / -1; width: 300px; margin: 30px auto 0; }
+
+            .back-btn { right: 40px; bottom: 40px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+    <header id="mainHeader">
+        <h1>💅 SO-NEAT</h1>
+        <div class="role-switch">
+            <button class="role-btn active" onclick="switchRole('client')" id="btnClient">Client</button>
+            <button class="role-btn" onclick="attemptAdminLogin()" id="btnAdmin">Admin</button>
+        </div>
+    </header>
+    <main id="appContent"></main>
+    <nav id="bottomNav">
+        <button class="nav-btn active" onclick="navigate('home')" id="nav-home">🏠<span>Home</span></button>
+        <button class="nav-btn" onclick="navigate('book')" id="nav-book">📅<span>Book</span></button>
+        <button class="nav-btn" onclick="navigate('bookings')" id="nav-bookings">📋<span>Bookings</span></button>
+        <button class="nav-btn hidden" onclick="navigate('admin')" id="nav-admin">📊<span>Admin</span></button>
+        <button class="nav-btn" onclick="navigate('profile')" id="nav-profile">👤<span>Profile</span></button>
+    </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
