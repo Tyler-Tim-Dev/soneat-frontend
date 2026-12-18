@@ -1,7 +1,7 @@
 const API_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? 'http://localhost:5000/api'
-  : 'https://REPLACE-WITH-YOUR-RAILWAY-URL.up.railway.app/api';
-  
+  : 'https://soneat-backend-production.up.railway.app/api';
+
 let DB = { categories: [] };
 let currentUser = null;
 let token = localStorage.getItem('soneat_token') || null;
@@ -49,7 +49,6 @@ async function loadServices() {
     } catch (e) { console.error('Failed to load services', e); }
 }
 
-// WhatsApp helper: formats phone to 254XXXXXXXXX and builds wa.me link
 function whatsappLink(phone, clientName, service, date, time) {
     if (!phone) return null;
     let p = phone.replace(/\D/g, '');
@@ -72,7 +71,7 @@ function closeModal() { const div = document.getElementById('customModal'); if (
 function googleLogin() {
     const base = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? 'http://localhost:5000'
-        : 'https://REPLACE-WITH-YOUR-RAILWAY-URL.up.railway.app';
+        : 'https://soneat-backend-production.up.railway.app';
     window.location.href = base + '/api/auth/google';
 }
 
