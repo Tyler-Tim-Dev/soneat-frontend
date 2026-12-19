@@ -678,7 +678,8 @@ async function decideLeave(id, approve) {
     catch (err) { alert(err.message); }
 }
 async function fireEmployee(id, name) {
-    if (!confirm(`Fire ${name}? They will be unavailable permanently.`)) return;
+    if (!confirm(`Fire ${name} PERMANENTLY? They will lose all access forever. Their email can only be used to register as a client.`)) return;
+   alert(`${name} has been permanently removed.`);
     try { await api('/admin/employees/' + id + '/fire', { method: 'PUT' }); alert(`${name} has been removed permanently.`); renderAdmin(document.getElementById('appContent')); }
     catch (err) { alert(err.message); }
 }
