@@ -68,6 +68,28 @@ function containerModal(html) {
 }
 function closeModal() { const div = document.getElementById('customModal'); if (div) div.remove(); }
 
+function togglePassInput(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+    }
+}
+
+function passFieldHTML(id, placeholder, oninputAttr = '') {
+    return `
+        <div style="position:relative;">
+            <input type="password" id="${id}" placeholder="${placeholder}" ${oninputAttr} style="width:100%; padding-right:44px; box-sizing:border-box;">
+            <button type="button" onclick="togglePassInput('${id}', this)"
+                style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:16px; padding:4px; line-height:1;"
+                aria-label="Show/hide password">👁️</button>
+        </div>`;
+}
+
 function googleLogin() {
     const base = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? 'http://localhost:5000'
@@ -82,7 +104,7 @@ function attemptAdminLogin() {
             <div style="font-size:40px;margin-bottom:10px;">🔒</div>
             <h2 style="font-size:18px;font-weight:800;margin-bottom:16px;">Admin Login</h2>
             <div class="input-group"><label>Email</label><input type="email" id="loginEmail" placeholder="user@gmail.com"></div>
-            <div class="input-group"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+            <div class="input-group"><label>Password</label>${passFieldHTML('loginPass', '••••••••')}</div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="verifyAdminLogin()">Login</button>
@@ -108,7 +130,7 @@ function promptClientLogin() {
             <div style="font-size:40px;margin-bottom:10px;">👤</div>
             <h2 style="font-size:18px;font-weight:800;margin-bottom:16px;">Client Login</h2>
             <div class="input-group"><label>Email</label><input type="email" id="clientEmail" placeholder="you@example.com"></div>
-            <div class="input-group"><label>Password</label><input type="password" id="clientPass" placeholder="••••••••"></div>
+            <div class="input-group"><label>Password</label>${passFieldHTML('clientPass', '••••••••')}</div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="verifyClientLogin()">Login</button>
@@ -136,7 +158,7 @@ function promptClientRegister() {
             <div class="input-group"><label>Name</label><input type="text" id="regName" placeholder="Your name" oninput="validateRegisterForm()"></div>
             <div class="input-group"><label>Email</label><input type="email" id="regEmail" placeholder="you@example.com" oninput="validateRegisterForm()"></div>
             <div class="input-group"><label>Phone (10 digits)</label><input type="tel" id="regPhone" placeholder="0700000000" maxlength="10" oninput="validateRegisterForm()"></div>
-            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label><input type="password" id="regPass" placeholder="e.g. Pass@1234" oninput="validateRegisterForm()"></div>
+            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label>${passFieldHTML('regPass', 'e.g. Pass@1234', 'oninput="validateRegisterForm()"')}</div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" id="registerBtn" disabled onclick="verifyClientRegister()">Register</button>
@@ -692,7 +714,7 @@ function openAddEmployeeModal() {
             <div class="input-group"><label>Full Name</label><input type="text" id="empName" placeholder="Employee Name"></div>
             <div class="input-group"><label>Email</label><input type="email" id="empEmail" placeholder="user@gmail.com"></div>
             <div class="input-group"><label>Phone (10 digits)</label><input type="tel" id="empPhone" placeholder="0700000000" maxlength="10"></div>
-            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label><input type="password" id="empPass" placeholder="e.g. Pass@1234"></div>
+            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label>${passFieldHTML('empPass', 'e.g. Pass@1234')}</div>
             <div class="input-group"><label>Specialties (comma separated)</label><input type="text" id="empSpec" placeholder="Eyebrow Wax, Gel Manicure"></div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
@@ -722,7 +744,7 @@ function openAddPrimaryAdminModal() {
             <div class="input-group"><label>Full Name</label><input type="text" id="paName" placeholder="Boss Name"></div>
             <div class="input-group"><label>Email</label><input type="email" id="paEmail" placeholder="user@gmail.com"></div>
             <div class="input-group"><label>Phone (10 digits)</label><input type="tel" id="paPhone" placeholder="0700000000" maxlength="10"></div>
-            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label><input type="password" id="paPass" placeholder="e.g. Pass@1234"></div>
+            <div class="input-group"><label>Password (min 8 chars, letters + symbols/numbers)</label>${passFieldHTML('paPass', 'e.g. Pass@1234')}</div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="createPrimaryAdmin()">Create Primary Admin</button>
@@ -871,8 +893,8 @@ function openChangePassword() {
         <div style="text-align:center;padding:10px 0;">
             <div style="font-size:40px;margin-bottom:10px;">🔑</div>
             <h2 style="font-size:18px;font-weight:800;margin-bottom:16px;">Change Password</h2>
-            <div class="input-group"><label>Current Password</label><input type="password" id="curPass"></div>
-            <div class="input-group"><label>New Password (min 8 chars, letters + symbols/numbers)</label><input type="password" id="newPass"></div>
+            <div class="input-group"><label>Current Password</label>${passFieldHTML('curPass', '')}</div>
+            <div class="input-group"><label>New Password (min 8 chars, letters + symbols/numbers)</label>${passFieldHTML('newPass', '')}</div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="savePassword()">Change</button>
