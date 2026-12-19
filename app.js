@@ -7,6 +7,7 @@ let currentUser = null;
 let token = localStorage.getItem('soneat_token') || null;
 let currentRole = 'client';
 let selectedCategory = null;
+let cachedServices = [];
 let bookingState = { service: null, date: null, dateISO: null, time: null, preferredEmployee: null };
 
 function saveSession(user) {
@@ -30,7 +31,12 @@ async function api(path, options = {}) {
     if (token) headers['Authorization'] = 'Bearer ' + token;
     const res = await fetch(API_URL + path, { ...options, headers });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Request failed');
+    if (!res.ok) {
+        const err = new Error(data.message || 'Request failed');
+        err.status = res.status;
+        err.data = data;
+        throw err;
+    }
     return data;
 }
 
@@ -603,6 +609,7 @@ function openReschedule(id, currentDate, currentTime) {
                     <option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option>
                 </select>
             </div>
+            <p style="font-size:12px;color:var(--text-light);margin-top:8px;">A KSh 300 assurance fee is required to reschedule.</p>
             <div style="display:flex; gap:10px; margin-top:16px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="sendReschedule('${id}')">Send Request</button>
@@ -614,10 +621,59 @@ async function sendReschedule(id) {
     const requestedTime = document.getElementById('reqTime').value;
     if (!requestedDate) { alert('Enter a date'); return; }
     try {
-        await api('/bookings/' + id + '/reschedule-request', { method: 'PUT', body: JSON.stringify({ requestedDate, requestedTime }) });
+        await api('/bookings/' + id + '/reschedule-request', {
+            method: 'PUT',
+            body: JSON.stringify({ requestedDate, requestedTime })
+        });
+        closeModal(); alert('Reschedule request sent to your service provider.'); navigate('bookings');
+    } catch (err) {
+        if (err.status === 402 || (err.data && err.data.feeRequired)) {
+            closeModal();
+            promptRescheduleFeePayment(id, requestedDate, requestedTime);
+            return;
+        }
+        alert(err.message);
+    }
+}
+function promptRescheduleFeePayment(appointmentId, requestedDate, requestedTime) {
+    containerModal(`
+        <div style="text-align:center;padding:10px 0;">
+            <div style="font-size:48px;margin-bottom:12px;">📱</div>
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;">KSh 300 Assurance Fee</h2>
+            <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">Pay <strong>KSh 300</strong> via M-Pesa to secure your reschedule request.</p>
+            <div class="input-group"><label>M-Pesa Phone (10 digits)</label><input type="tel" id="reschFeePhone" placeholder="0700000000" maxlength="10"></div>
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
+                <button class="btn" onclick="sendRescheduleFeeStk('${appointmentId}','${requestedDate}','${requestedTime}')">Send STK Push</button>
+            </div>
+        </div>`);
+}
+async function sendRescheduleFeeStk(appointmentId, requestedDate, requestedTime) {
+    const phone = document.getElementById('reschFeePhone').value.trim();
+    if (!/^\d{10}$/.test(phone)) { alert('Enter a valid 10-digit phone number.'); return; }
+    try {
+        await api('/payments/reschedule-fee', { method: 'POST', body: JSON.stringify({ appointmentId, phone }) });
+        closeModal();
+        containerModal(`
+            <div style="text-align:center;padding:20px 0;">
+                <div style="font-size:48px;margin-bottom:12px;">📲</div>
+                <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;">STK Push Sent</h2>
+                <p style="font-size:14px;color:var(--text-light);margin-bottom:20px;">Enter your M-Pesa PIN to pay KSh 300. Once done, tap below to send your request.</p>
+                <button class="btn" onclick="finishRescheduleAfterPayment('${appointmentId}','${requestedDate}','${requestedTime}')">I've Paid — Send Request</button>
+                <button class="btn" style="background:#f5f5f5;color:var(--text);margin-top:10px;" onclick="closeModal()">Later</button>
+            </div>`);
+    } catch (err) { alert(err.message); }
+}
+async function finishRescheduleAfterPayment(appointmentId, requestedDate, requestedTime) {
+    try {
+        await api('/bookings/' + appointmentId + '/reschedule-request', {
+            method: 'PUT',
+            body: JSON.stringify({ requestedDate, requestedTime })
+        });
         closeModal(); alert('Reschedule request sent to your service provider.'); navigate('bookings');
     } catch (err) { alert(err.message); }
 }
+
 async function approveReschedule(id, approve) {
     try { await api('/bookings/' + id + '/reschedule-approve', { method: 'PUT', body: JSON.stringify({ approve }) }); renderAdmin(document.getElementById('appContent')); }
     catch (err) { alert(err.message); }
@@ -651,8 +707,44 @@ function cancelBooking(id) {
     }
 }
 async function confirmCancel(id) {
-    try { await api('/bookings/' + id + '/cancel', { method: 'PUT' }); closeModal(); if (currentRole === 'client') navigate('bookings'); else navigate('admin'); }
-    catch (err) { alert(err.message); }
+    try {
+        const res = await api('/bookings/' + id + '/cancel', { method: 'PUT' });
+        if (res.feeRequired) {
+            closeModal();
+            promptCancelFeePayment(id, res.feeAmount || 100);
+            return;
+        }
+        closeModal();
+        if (currentRole === 'client') navigate('bookings'); else navigate('admin');
+    } catch (err) { alert(err.message); }
+}
+function promptCancelFeePayment(appointmentId, feeAmount) {
+    containerModal(`
+        <div style="text-align:center;padding:10px 0;">
+            <div style="font-size:48px;margin-bottom:12px;">📱</div>
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;">Cancellation Fee</h2>
+            <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">Your appointment is within 3 hours. Pay <strong>KSh ${feeAmount}</strong> via M-Pesa to cancel.</p>
+            <div class="input-group"><label>M-Pesa Phone (10 digits)</label><input type="tel" id="cancelFeePhone" placeholder="0700000000" maxlength="10"></div>
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
+                <button class="btn" onclick="sendCancelFeeStk('${appointmentId}')">Send STK Push</button>
+            </div>
+        </div>`);
+}
+async function sendCancelFeeStk(appointmentId) {
+    const phone = document.getElementById('cancelFeePhone').value.trim();
+    if (!/^\d{10}$/.test(phone)) { alert('Enter a valid 10-digit phone number.'); return; }
+    try {
+        await api('/payments/cancel-fee', { method: 'POST', body: JSON.stringify({ appointmentId, phone }) });
+        closeModal();
+        containerModal(`
+            <div style="text-align:center;padding:20px 0;">
+                <div style="font-size:48px;margin-bottom:12px;">📲</div>
+                <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;">STK Push Sent</h2>
+                <p style="font-size:14px;color:var(--text-light);margin-bottom:20px;">Enter your M-Pesa PIN to pay KSh 100. Once paid, your appointment will cancel automatically.</p>
+                <button class="btn" onclick="closeModal();navigate('bookings')">OK</button>
+            </div>`);
+    } catch (err) { alert(err.message); }
 }
 async function confirmEmployeeCancel(id) {
     try { const res = await api('/bookings/' + id + '/employee-cancel', { method: 'PUT' }); closeModal(); alert(res.message || 'Cancelled and reallocated'); navigate('admin'); }
@@ -701,7 +793,7 @@ async function decideLeave(id, approve) {
 }
 async function fireEmployee(id, name) {
     if (!confirm(`Fire ${name} PERMANENTLY? They will lose all access forever. Their email can only be used to register as a client.`)) return;
-   alert(`${name} has been permanently removed.`);
+    alert(`${name} has been permanently removed.`);
     try { await api('/admin/employees/' + id + '/fire', { method: 'PUT' }); alert(`${name} has been removed permanently.`); renderAdmin(document.getElementById('appContent')); }
     catch (err) { alert(err.message); }
 }
@@ -774,6 +866,7 @@ function openAddServiceModal() {
             <div class="input-group"><label>Price (KSh)</label><input type="number" id="svcPrice" placeholder="500"></div>
             <div class="input-group"><label>Duration (minutes)</label><input type="number" id="svcDuration" placeholder="15"></div>
             <div class="input-group"><label>Image URL (optional)</label><input type="text" id="svcImg" placeholder="https://..."></div>
+            <div class="input-group"><label>Description (optional)</label><textarea id="svcDescription" rows="3" placeholder="Brief description of the service..."></textarea></div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="createService()">Create Service</button>
@@ -788,15 +881,17 @@ async function createService() {
     const price = document.getElementById('svcPrice').value;
     const duration = document.getElementById('svcDuration').value;
     const img = document.getElementById('svcImg').value.trim();
+    const description = document.getElementById('svcDescription').value.trim();
     if (!categoryId || !categoryTitle || !sectionTitle || !name || !price || !duration) { alert('Please fill all required fields'); return; }
-    try { await api('/services', { method: 'POST', body: JSON.stringify({ categoryId, categoryTitle, sectionTitle, name, price, duration, img }) }); closeModal(); alert('Service added'); await loadServices(); navigate('admin'); }
+    try { await api('/services', { method: 'POST', body: JSON.stringify({ categoryId, categoryTitle, sectionTitle, name, price, duration, img, description }) }); closeModal(); alert('Service added'); await loadServices(); navigate('admin'); }
     catch (err) { alert(err.message); }
 }
 async function openAlterServiceModal() {
     const all = await api('/services');
+    cachedServices = all;
     if (all.length === 0) { alert('No services yet'); return; }
     const listHTML = all.map(s => `
-        <div onclick="openEditService('${s._id}','${s.name.replace(/'/g,"\\'")}',${s.price},${s.duration},'${s.sectionTitle}',${JSON.stringify(s.img||'')})"
+        <div onclick="openEditServiceById('${s._id}')"
              style="padding:10px 12px; border:2px solid #f0e6ea; border-radius:10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
             <div style="text-align:left;">
                 <div style="font-weight:700;font-size:13px;">${s.name}</div>
@@ -815,7 +910,12 @@ async function openAlterServiceModal() {
             </div>
         </div>`);
 }
-function openEditService(id, name, price, duration, sectionTitle, img) {
+function openEditServiceById(id) {
+    const s = cachedServices.find(x => x._id === id);
+    if (!s) { alert('Service not found'); return; }
+    openEditService(id, s.name, s.price, s.duration, s.sectionTitle, s.img || '', s.description || '');
+}
+function openEditService(id, name, price, duration, sectionTitle, img, description) {
     containerModal(`
         <div style="text-align:center;padding:10px 0;">
             <div style="font-size:40px;margin-bottom:10px;">✏️</div>
@@ -824,8 +924,9 @@ function openEditService(id, name, price, duration, sectionTitle, img) {
             <div class="input-group"><label>Price (KSh)</label><input type="number" id="edPrice" value="${price}"></div>
             <div class="input-group"><label>Duration (minutes)</label><input type="number" id="edDuration" value="${duration}"></div>
             <div class="input-group"><label>Section</label><input type="text" id="edSection" value="${sectionTitle}"></div>
-            <div class="input-group"><label>Image URL</label><input type="text" id="edImg" value="${img}"></div>
-            <div style="display:flex; gap:10px; margin-top:20px;">
+            <div class="input-group"><label>Image URL</label><input type="text" id="edImg" value="${img || ''}"></div>
+            <div class="input-group"><label>Description</label><textarea id="edDescription" rows="3" placeholder="Service description...">${description || ''}</textarea></div>
+            <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
                 <button class="btn" onclick="saveServiceEdit('${id}')">Save Changes</button>
                 <button class="btn" style="background:var(--danger);" onclick="deleteService('${id}')">Delete</button>
@@ -838,7 +939,8 @@ async function saveServiceEdit(id) {
     const duration = Number(document.getElementById('edDuration').value);
     const sectionTitle = document.getElementById('edSection').value.trim();
     const img = document.getElementById('edImg').value.trim();
-    try { await api('/services/' + id, { method: 'PUT', body: JSON.stringify({ name, price, duration, sectionTitle, img }) }); closeModal(); alert('Service updated'); await loadServices(); navigate('admin'); }
+    const description = document.getElementById('edDescription').value.trim();
+    try { await api('/services/' + id, { method: 'PUT', body: JSON.stringify({ name, price, duration, sectionTitle, img, description }) }); closeModal(); alert('Service updated'); await loadServices(); navigate('admin'); }
     catch (err) { alert(err.message); }
 }
 async function deleteService(id) {
