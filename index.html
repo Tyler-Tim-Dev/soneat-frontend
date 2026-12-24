@@ -19,25 +19,25 @@
             --bg: #f0f7f3; --shadow: 0 8px 30px rgba(28, 103, 70, 0.15);
         }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background: #fdf4f9; height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        body { background: linear-gradient(180deg, #fdf4f9 0%, #fae8f1 100%); height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
         .app-container { width: 100%; height: 100vh; height: 100dvh; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; transition: background 0.3s ease; }
         
-        /* Clean dark luxury salon header with readable text */
+        /* Warm rose-gold & salon photo header */
         header { 
-            background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat; 
+            background: linear-gradient(135deg, rgba(224,86,160,0.92) 0%, rgba(248,165,194,0.92) 100%), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat; 
             padding: 30px 20px 35px; 
             color: #ffffff; 
             border-radius: 0 0 30px 30px; 
-            box-shadow: 0 4px 20px rgba(0,0,0,0.25); 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15); 
             position: relative; 
             z-index: 10; 
             flex-shrink: 0; 
             transition: padding 0.3s ease; 
         }
-        header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); transition: font-size 0.3s ease, gap 0.3s ease; }
-        .role-switch { margin-top: 18px; display: flex; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); padding: 4px; border-radius: 20px; width: fit-content; transition: margin-top 0.3s ease; }
-        .role-btn { background: transparent; border: none; color: #fff; padding: 8px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; letter-spacing: 0.5px; }
-        .role-btn.active { background: #E5C07B; color: #1a1a1a; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); transition: font-size 0.3s ease, gap 0.3s ease; }
+        .role-switch { margin-top: 18px; display: flex; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px); padding: 4px; border-radius: 20px; width: fit-content; transition: margin-top 0.3s ease; }
+        .role-btn { background: transparent; border: none; color: #ffffff; padding: 8px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; letter-spacing: 0.5px; }
+        .role-btn.active { background: #fff; color: #e056a0; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
         header.compact { padding: 10px 20px 15px; }
         header.compact h1 { font-size: 18px; gap: 6px; }
         header.compact .role-switch { margin-top: 8px; }
@@ -107,8 +107,8 @@
         }
 
         @media (min-width: 1024px) {
-            body { background: #111; }
-            .app-container { max-width: 1200px; height: 90vh; flex-direction: row; border-radius: 24px; border: 1px solid #333; }
+            body { background: #fdf4f9; }
+            .app-container { max-width: 1200px; height: 90vh; flex-direction: row; border-radius: 24px; border: 1px solid #f0d6e4; box-shadow: 0 20px 60px rgba(224,86,160,0.2); }
 
             header {
                 width: 280px;
@@ -117,7 +117,7 @@
                 display: flex;
                 flex-direction: column;
                 padding: 40px 30px 20px;
-                box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+                box-shadow: 4px 0 20px rgba(0,0,0,0.15);
                 background-position: center;
                 position: relative;
                 flex-shrink: 0;
@@ -125,8 +125,8 @@
             }
             header h1 { font-size: 26px; margin-bottom: 28px; }
             .role-switch { flex-direction: column; width: 100%; gap: 10px; padding: 10px; }
-            .role-btn { text-align: left; padding: 15px 20px; font-size: 16px; border-radius: 12px; }
-            .role-btn.active { background: #E5C07B; color: #1a1a1a; }
+            .role-btn { text-align: left; padding: 15px 20px; font-size: 16px; border-radius: 12px; color: #fff; }
+            .role-btn.active { background: #fff; color: #e056a0; }
 
             nav {
                 position: absolute;
@@ -155,18 +155,17 @@
                 color: #fff;
                 opacity: 1;
                 pointer-events: auto;
-                background: rgba(0, 0, 0, 0.55);
+                background: rgba(255, 255, 255, 0.2);
                 flex-shrink: 0;
-                backdrop-filter: blur(4px);
             }
             .nav-btn span { font-size: 15px; font-weight: 600; }
             .nav-btn.active {
-                background: #E5C07B;
+                background: #fff;
                 opacity: 1;
                 transform: none;
-                color: #1a1a1a;
+                color: #e056a0;
             }
-            .nav-btn.active span { color: #1a1a1a; font-weight: 700; }
+            .nav-btn.active span { color: #e056a0; font-weight: 700; }
 
             main {
                 padding: 40px;
