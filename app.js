@@ -43,14 +43,21 @@ async function api(path, options = {}) {
 async function loadServices() {
     try {
         const grouped = await api('/services/grouped');
-        const coverImgs = {
+        let covers = [];
+        try { covers = await api('/uploads/category-covers'); } catch (e) {}
+        const coverMap = {};
+        covers.forEach(c => { coverMap[c.categoryId] = c.coverImg; });
+
+        const defaultCovers = {
             facial: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?q=80&w=800&auto=format&fit=crop',
             nails: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?q=80&w=800&auto=format&fit=crop',
-            waxing: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?q=80&w=800&auto=format&fit=crop'
+            waxing: 'https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?q=80&w=800&auto=format&fit=crop',
+            hair: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=800&auto=format&fit=crop'
         };
+
         DB.categories = grouped.map(c => ({
             ...c,
-            coverImg: coverImgs[c.id] || 'https://images.unsplash.com/photo-1522337660859-02fbefca4702?q=80&w=800&auto=format&fit=crop'
+            coverImg: coverMap[c.id] || defaultCovers[c.id] || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=800&auto=format&fit=crop'
         }));
     } catch (e) { console.error('Failed to load services', e); }
 }
@@ -94,6 +101,46 @@ function passFieldHTML(id, placeholder, oninputAttr = '') {
                 style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:16px; padding:4px; line-height:1;"
                 aria-label="Show/hide password">👁️</button>
         </div>`;
+}
+
+function imageUploadFieldHTML(inputId, previewId, currentUrl = '') {
+    return `
+        <div style="border:2px dashed #eee; border-radius:12px; padding:12px; text-align:center; background:#fafafa;">
+            <div id="${previewId}" style="margin-bottom:8px;">
+                ${currentUrl ? `<img src="${currentUrl}" style="max-height:140px; border-radius:10px; max-width:100%;" />` : `<div style="color:#888; font-size:12px; padding:20px 0;">No image yet</div>`}
+            </div>
+            <input type="file" accept="image/*" onchange="uploadImageToCloudinary(this, '${inputId}', '${previewId}')" style="display:none;" id="${inputId}_file">
+            <button type="button" onclick="document.getElementById('${inputId}_file').click()" style="background:var(--primary); color:white; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">📷 Choose Image</button>
+            <input type="hidden" id="${inputId}" value="${currentUrl || ''}">
+            <div style="font-size:11px; color:#888; margin-top:6px;">JPG/PNG, up to 8MB. Uploads automatically.</div>
+        </div>`;
+}
+
+async function uploadImageToCloudinary(fileInput, hiddenUrlId, previewId) {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const preview = document.getElementById(previewId);
+    if (preview) preview.innerHTML = `<div style="color:#888; font-size:12px; padding:20px 0;">Uploading...</div>`;
+
+    try {
+        const res = await fetch(API_URL + '/uploads/image', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Upload failed');
+
+        document.getElementById(hiddenUrlId).value = data.url;
+        if (preview) preview.innerHTML = `<img src="${data.url}" style="max-height:140px; border-radius:10px; max-width:100%;" />`;
+    } catch (err) {
+        alert('Upload failed: ' + err.message);
+        if (preview) preview.innerHTML = `<div style="color:#ff6b6b; font-size:12px; padding:20px 0;">Upload failed</div>`;
+    }
 }
 
 function googleLogin() {
@@ -865,7 +912,7 @@ function openAddServiceModal() {
             <div class="input-group"><label>Service Name</label><input type="text" id="svcName" placeholder="Eyebrow Wax"></div>
             <div class="input-group"><label>Price (KSh)</label><input type="number" id="svcPrice" placeholder="500"></div>
             <div class="input-group"><label>Duration (minutes)</label><input type="number" id="svcDuration" placeholder="15"></div>
-            <div class="input-group"><label>Image URL (optional)</label><input type="text" id="svcImg" placeholder="https://..."></div>
+            <div class="input-group"><label>Service Image</label>${imageUploadFieldHTML('svcImg', 'svcImgPreview')}</div>
             <div class="input-group"><label>Description (optional)</label><textarea id="svcDescription" rows="3" placeholder="Brief description of the service..."></textarea></div>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
@@ -924,7 +971,7 @@ function openEditService(id, name, price, duration, sectionTitle, img, descripti
             <div class="input-group"><label>Price (KSh)</label><input type="number" id="edPrice" value="${price}"></div>
             <div class="input-group"><label>Duration (minutes)</label><input type="number" id="edDuration" value="${duration}"></div>
             <div class="input-group"><label>Section</label><input type="text" id="edSection" value="${sectionTitle}"></div>
-            <div class="input-group"><label>Image URL</label><input type="text" id="edImg" value="${img || ''}"></div>
+            <div class="input-group"><label>Service Image</label>${imageUploadFieldHTML('edImg', 'edImgPreview', img || '')}</div>
             <div class="input-group"><label>Description</label><textarea id="edDescription" rows="3" placeholder="Service description...">${description || ''}</textarea></div>
             <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
                 <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Cancel</button>
@@ -947,6 +994,61 @@ async function deleteService(id) {
     if (!confirm('Delete this service? It will disappear for clients.')) return;
     try { await api('/services/' + id, { method: 'DELETE' }); closeModal(); alert('Service deleted'); await loadServices(); navigate('admin'); }
     catch (err) { alert(err.message); }
+}
+
+async function openManageCategoryCovers() {
+    let covers = [];
+    try { covers = await api('/uploads/category-covers'); } catch(e) {}
+    const coverMap = {};
+    covers.forEach(c => { coverMap[c.categoryId] = c.coverImg; });
+
+    const listHTML = DB.categories.map(cat => `
+        <div style="padding:12px; border:2px solid #f0e6ea; border-radius:12px; margin-bottom:10px;">
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">${cat.title} <span style="color:#888;font-weight:500;font-size:11px;">(${cat.id})</span></div>
+            <div id="catCoverPreview_${cat.id}" style="margin-bottom:8px;">
+                ${coverMap[cat.id] || cat.coverImg ? `<img src="${coverMap[cat.id] || cat.coverImg}" style="width:100%; max-height:120px; object-fit:cover; border-radius:10px;" />` : ''}
+            </div>
+            <input type="file" accept="image/*" id="catCoverFile_${cat.id}" style="display:none;" onchange="uploadCategoryCover('${cat.id}', '${cat.title.replace(/'/g, "\\'")}', this)">
+            <button type="button" onclick="document.getElementById('catCoverFile_${cat.id}').click()" style="background:var(--primary); color:white; border:none; padding:8px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">📷 Change Cover Image</button>
+        </div>
+    `).join('');
+
+    containerModal(`
+        <div style="text-align:center;padding:10px 0;">
+            <div style="font-size:40px;margin-bottom:10px;">🖼️</div>
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:12px;">Category Cover Images</h2>
+            <div style="max-height:60vh; overflow-y:auto; text-align:left;">${listHTML}</div>
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Close</button>
+            </div>
+        </div>`);
+}
+async function uploadCategoryCover(categoryId, title, fileInput) {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const preview = document.getElementById('catCoverPreview_' + categoryId);
+    if (preview) preview.innerHTML = `<div style="color:#888; font-size:12px; padding:20px 0; text-align:center;">Uploading...</div>`;
+
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('categoryId', categoryId);
+    formData.append('title', title);
+
+    try {
+        const res = await fetch(API_URL + '/uploads/category-cover', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Upload failed');
+
+        if (preview) preview.innerHTML = `<img src="${data.coverImg}" style="width:100%; max-height:120px; object-fit:cover; border-radius:10px;" />`;
+        await loadServices();
+    } catch (err) {
+        alert('Upload failed: ' + err.message);
+    }
 }
 
 async function renderProfile(container) {
@@ -1045,6 +1147,7 @@ async function renderAdmin(container) {
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
                             <button onclick="openAddServiceModal()" style="background:var(--primary);color:white;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">➕ Add Service</button>
                             <button onclick="openAlterServiceModal()" style="background:#f39c12;color:white;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">✏️ Alter Service</button>
+                            <button onclick="openManageCategoryCovers()" style="background:#8e44ad;color:white;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">🖼️ Category Covers</button>
                         </div>
                     </div>
 
