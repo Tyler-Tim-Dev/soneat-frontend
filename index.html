@@ -19,16 +19,29 @@
             --bg: #f0f7f3; --shadow: 0 8px 30px rgba(28, 103, 70, 0.15);
         }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background: linear-gradient(180deg, #fdf4f9 0%, #fae8f1 100%); height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        body { background: #fdf4f9; height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
         .app-container { width: 100%; height: 100vh; height: 100dvh; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; transition: background 0.3s ease; }
-        header { background: linear-gradient(135deg, rgba(224,86,160,0.88) 0%, rgba(248,165,194,0.88) 100%), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat; padding: 30px 20px 35px; color: #ffffff; border-radius: 0 0 30px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); position: relative; z-index: 10; flex-shrink: 0; transition: padding 0.3s ease; }
-        header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); transition: font-size 0.3s ease, gap 0.3s ease; }
-        .role-switch { margin-top: 18px; display: flex; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(229, 192, 123, 0.3); backdrop-filter: blur(10px); padding: 4px; border-radius: 20px; width: fit-content; transition: margin-top 0.3s ease; }
-        .role-btn { background: transparent; border: none; color: #ffffff; padding: 8px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; letter-spacing: 0.5px; }
+        
+        /* Clean dark luxury salon header with readable text */
+        header { 
+            background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat; 
+            padding: 30px 20px 35px; 
+            color: #ffffff; 
+            border-radius: 0 0 30px 30px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25); 
+            position: relative; 
+            z-index: 10; 
+            flex-shrink: 0; 
+            transition: padding 0.3s ease; 
+        }
+        header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); transition: font-size 0.3s ease, gap 0.3s ease; }
+        .role-switch { margin-top: 18px; display: flex; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); padding: 4px; border-radius: 20px; width: fit-content; transition: margin-top 0.3s ease; }
+        .role-btn { background: transparent; border: none; color: #fff; padding: 8px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; letter-spacing: 0.5px; }
         .role-btn.active { background: #E5C07B; color: #1a1a1a; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
         header.compact { padding: 10px 20px 15px; }
         header.compact h1 { font-size: 18px; gap: 6px; }
         header.compact .role-switch { margin-top: 8px; }
+        
         main { flex: 1; overflow-y: auto; padding-bottom: 100px; animation: fadeIn 0.4s ease; -webkit-overflow-scrolling: touch; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .card { background: var(--white); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
@@ -97,7 +110,6 @@
             body { background: #111; }
             .app-container { max-width: 1200px; height: 90vh; flex-direction: row; border-radius: 24px; border: 1px solid #333; }
 
-            /* Sidebar wrapper: header + nav stacked, dark background */
             header {
                 width: 280px;
                 height: 100%;
@@ -116,7 +128,6 @@
             .role-btn { text-align: left; padding: 15px 20px; font-size: 16px; border-radius: 12px; }
             .role-btn.active { background: #E5C07B; color: #1a1a1a; }
 
-            /* Nav sits inside the left column, below the header content */
             nav {
                 position: absolute;
                 top: 0;
@@ -125,7 +136,7 @@
                 height: 100%;
                 flex-direction: column;
                 justify-content: flex-start;
-                padding: 300px 20px 30px;   /* starts below header + role switch */
+                padding: 300px 20px 30px;
                 border-radius: 24px 0 0 24px;
                 box-shadow: none;
                 background: transparent;
@@ -142,19 +153,20 @@
                 border-radius: 12px;
                 margin-bottom: 8px;
                 color: #fff;
-                opacity: 0.55;
+                opacity: 1;
                 pointer-events: auto;
                 background: rgba(0, 0, 0, 0.55);
                 flex-shrink: 0;
+                backdrop-filter: blur(4px);
             }
             .nav-btn span { font-size: 15px; font-weight: 600; }
             .nav-btn.active {
-                background: rgba(229, 192, 123, 0.22);
+                background: #E5C07B;
                 opacity: 1;
                 transform: none;
-                color: #E5C07B;
+                color: #1a1a1a;
             }
-            .nav-btn.active span { color: #E5C07B; }
+            .nav-btn.active span { color: #1a1a1a; font-weight: 700; }
 
             main {
                 padding: 40px;
