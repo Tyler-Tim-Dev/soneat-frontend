@@ -23,8 +23,10 @@
         .app-container { width: 100%; height: 100vh; height: 100dvh; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; transition: background 0.3s ease; }
 
         /* Mobile: warm pink brand header (no photo) */
-        header {
-            background: var(--primary-gradient);
+               header {
+            background: var(--header-bg, var(--primary-gradient));
+            background-size: cover;
+            background-position: center;
             padding: 30px 20px 35px;
             color: #ffffff;
             border-radius: 0 0 30px 30px;
@@ -119,8 +121,9 @@
                 flex-direction: column;
                 padding: 40px 30px 20px;
                 box-shadow: 4px 0 20px rgba(0,0,0,0.35);
-                background: linear-gradient(180deg, #b3246c 0%, #6d123f 100%);
-                position: relative;
+                background: var(--header-bg, linear-gradient(180deg, #b3246c 0%, #6d123f 100%));
+                background-size: cover;
+                background-position: center;
                 flex-shrink: 0;
                 overflow: hidden;
             }
@@ -156,7 +159,7 @@
                 color: #fff;
                 opacity: 0.85;
                 pointer-events: auto;
-                background: rgba(255, 255, 255, 0.10);
+                background: rgba(0, 0, 0, 0.45);
                 flex-shrink: 0;
             }
             .nav-btn span { font-size: 15px; font-weight: 600; }

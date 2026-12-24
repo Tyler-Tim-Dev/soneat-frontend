@@ -21,6 +21,25 @@ function clearSession() {
     localStorage.removeItem('soneat_token');
     localStorage.removeItem('soneat_user');
 }
+
+async function applySiteSettings() {
+    try {
+        const s = await api('/settings');
+        if (s.headerBgUrl) {
+            document.documentElement.style.setProperty(
+                '--header-bg',
+                `linear-gradient(rgba(0,0,0,${s.headerOverlayOpacity || 0.55}), rgba(0,0,0,${s.headerOverlayOpacity || 0.55})), url('${s.headerBgUrl}') center/cover no-repeat`
+            );
+        }
+        if (s.pageBgUrl) {
+            document.body.style.background = `url('${s.pageBgUrl}') center/cover no-repeat fixed`;
+        } else if (s.pageBgColor) {
+            document.body.style.background = s.pageBgColor;
+        }
+    } catch (e) { console.error('Failed to load site settings', e); }
+}
+
+
 function loadSession() {
     const saved = localStorage.getItem('soneat_user');
     if (saved && token) { try { currentUser = JSON.parse(saved); } catch(e) {} }
@@ -261,6 +280,98 @@ function switchRole(role) {
     else document.body.classList.remove('admin-mode');
     navigate('home');
 }
+
+
+
+async function openSiteAppearance() {
+    let s = {};
+    try { s = await api('/settings'); } catch(e) {}
+    containerModal(`
+        <div style="text-align:center;padding:10px 0;">
+            <div style="font-size:40px;margin-bottom:10px;">🎨</div>
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:12px;">Site Appearance</h2>
+
+            <div style="text-align:left; margin-bottom:14px;">
+                <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Sidebar / Header Background</div>
+                <div id="headerBgPreview" style="margin-bottom:8px;">
+                    ${s.headerBgUrl ? `<img src="${s.headerBgUrl}" style="width:100%; max-height:140px; object-fit:cover; border-radius:10px;" />` : `<div style="color:#888;font-size:12px;padding:20px;background:#f5f5f5;border-radius:10px;text-align:center;">No image — using default rose gradient</div>`}
+                </div>
+                <input type="file" accept="image/*" id="headerBgFile" style="display:none;" onchange="uploadHeaderBg(this)">
+                <button type="button" onclick="document.getElementById('headerBgFile').click()" style="background:var(--primary);color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">📷 Upload Sidebar Background</button>
+            </div>
+
+            <div style="text-align:left; margin-bottom:14px;">
+                <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Main Page Background</div>
+                <div id="pageBgPreview" style="margin-bottom:8px;">
+                    ${s.pageBgUrl ? `<img src="${s.pageBgUrl}" style="width:100%; max-height:140px; object-fit:cover; border-radius:10px;" />` : `<div style="color:#888;font-size:12px;padding:20px;background:#f5f5f5;border-radius:10px;text-align:center;">No image — using soft pink</div>`}
+                </div>
+                <input type="file" accept="image/*" id="pageBgFile" style="display:none;" onchange="uploadPageBg(this)">
+                <button type="button" onclick="document.getElementById('pageBgFile').click()" style="background:var(--primary);color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">📷 Upload Page Background</button>
+            </div>
+
+            <div style="text-align:left; margin-bottom:14px;">
+                <label style="font-weight:700;font-size:13px;display:block;margin-bottom:6px;">Sidebar Dark Overlay Opacity (0–0.9)</label>
+                <input type="range" min="0" max="0.9" step="0.05" value="${s.headerOverlayOpacity ?? 0.55}" id="overlaySlider" oninput="document.getElementById('overlayVal').textContent=this.value" style="width:100%;">
+                <div style="font-size:12px;color:#666;text-align:right;">Opacity: <span id="overlayVal">${s.headerOverlayOpacity ?? 0.55}</span></div>
+                <button type="button" onclick="saveOverlayOpacity()" style="margin-top:6px;background:#eee;border:none;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Apply Opacity</button>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="btn" style="background:#f5f5f5; color:var(--text);" onclick="closeModal()">Close</button>
+            </div>
+        </div>`);
+}
+
+async function uploadHeaderBg(fileInput) {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const preview = document.getElementById('headerBgPreview');
+    preview.innerHTML = `<div style="color:#888;font-size:12px;padding:20px;text-align:center;">Uploading...</div>`;
+    const formData = new FormData();
+    formData.append('image', file);
+    try {
+        const res = await fetch(API_URL + '/settings/header-bg', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Upload failed');
+        preview.innerHTML = `<img src="${data.headerBgUrl}" style="width:100%; max-height:140px; object-fit:cover; border-radius:10px;" />`;
+        await applySiteSettings();
+    } catch (err) { alert('Upload failed: ' + err.message); }
+}
+
+async function uploadPageBg(fileInput) {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const preview = document.getElementById('pageBgPreview');
+    preview.innerHTML = `<div style="color:#888;font-size:12px;padding:20px;text-align:center;">Uploading...</div>`;
+    const formData = new FormData();
+    formData.append('image', file);
+    try {
+        const res = await fetch(API_URL + '/settings/page-bg', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Upload failed');
+        preview.innerHTML = `<img src="${data.pageBgUrl}" style="width:100%; max-height:140px; object-fit:cover; border-radius:10px;" />`;
+        await applySiteSettings();
+    } catch (err) { alert('Upload failed: ' + err.message); }
+}
+
+async function saveOverlayOpacity() {
+    const val = Number(document.getElementById('overlaySlider').value);
+    try {
+        await api('/settings', { method: 'PUT', body: JSON.stringify({ headerOverlayOpacity: val }) });
+        await applySiteSettings();
+        alert('Overlay updated');
+    } catch (err) { alert(err.message); }
+}
+
+
 
 function navigate(view) {
     if (currentRole === 'admin' && view === 'book') view = 'home';
@@ -1297,6 +1408,7 @@ async function waiveFine(id) {
 
 loadSession();
 (async function init() {
+    await applySiteSettings();
     await loadServices();
     navigate('home');
 })();
